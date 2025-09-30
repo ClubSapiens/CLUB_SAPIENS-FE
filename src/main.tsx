@@ -12,6 +12,7 @@ import Onboarding from './pages/onboarding/index.tsx';
 import MatchingBoard from './pages/matching-board.tsx';
 import { MyPage } from './pages/my-page.tsx';
 import RoulettePage from './pages/roullet/index.tsx';
+import ProtectedRoute from './auth/ProtectedRoute.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
@@ -22,10 +23,31 @@ createRoot(document.getElementById('root')!).render(
       <Route path="/login" element={<Login />} />
       <Route path="/signup/success" element={<SignUpSuccess />} />
 
-      <Route path="/dashboard" element={<MatchingBoard />} />
-      <Route path="/roulette" element={<RoulettePage />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute role="dashboard">
+            <MatchingBoard />
+          </ProtectedRoute>
+        }
+      />
 
-      <Route path="/myPage" element={<MyPage />} />
+      <Route
+        path="/myPage"
+        element={
+          <ProtectedRoute>
+            <MyPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/roulette"
+        element={
+          <ProtectedRoute>
+            <RoulettePage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/how-to" element={<Onboarding />} />
     </Routes>
     <Toaster />

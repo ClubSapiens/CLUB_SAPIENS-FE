@@ -19,7 +19,6 @@ export default function Onboarding() {
   const nickName = params.get('nickName') || '';
   const genderKo = toKoGender(params.get('gender'));
 
-  // ✅ 고친곳: 둘 다 /dashboard 로 이동 + 쿼리 유지
   const onGoBoard = () => navigate(`/dashboard${carry}`); // 고친곳
 
   const onGoApply = () => {
