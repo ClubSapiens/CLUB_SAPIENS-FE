@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getMatchesWithProfile } from '../api/api';
 import type { Profile as ProfileProps } from '../types';
 import { ChevronLeftIcon, InstagramLogoIcon } from '@radix-ui/react-icons';
-import { toast } from 'sonner'; // (수정) 피드백 토스트
+import { toast } from 'sonner';
 
 export function MyPage() {
   const navigate = useNavigate();

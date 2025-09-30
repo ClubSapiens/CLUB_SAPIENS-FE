@@ -11,7 +11,7 @@ import { useAuthStore } from '../stores/auth';
 type ProtectedRouteProps = PropsWithChildren<{
   role?: 'dashboard' | 'myPage' | string;
   redirectTo?: string;
-  children: React.ReactNode;
+  children: React.ReactNode; //로그인이 성공했을 경우.
 }>;
 
 export default function ProtectedRoute({
@@ -30,8 +30,8 @@ export default function ProtectedRoute({
         )}`
       : `/login?next=${encodeURIComponent(target)}`;
 
-    return <Navigate to={loginPath} replace />;
+    return <Navigate to={loginPath} state={{ toast: 'auth_required' }} />; //로그인이 되어있지 않다면
   }
 
-  return children;
+  return children; //로그인이 되어있다면 ProtectedRoute 컴포넌트의 자식인 우리가 움직여야할 페이지 컴포넌트로 이동.
 }

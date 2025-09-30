@@ -1,11 +1,30 @@
-import { ChangeEvent, KeyboardEvent, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ChangeEvent,
+  KeyboardEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Input from '../components/input';
 import { login } from '../api/api';
 import PageShell from './shell/pageshell';
+import { toast } from 'sonner';
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    const st = location.state as { toast?: string } | null;
+    if (st?.toast === 'auth_required') {
+      toast.info('로그인이 필요한 서비스입니다!', { duration: 1200 });
+      // state를 지워서 새로고침/뒤로가기 시 중복 토스트 방지
+      navigate(location.pathname + location.search, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [location, navigate]);
   const [searchParams] = useSearchParams(); // role 읽기용
   const role = searchParams.get('role');
 
