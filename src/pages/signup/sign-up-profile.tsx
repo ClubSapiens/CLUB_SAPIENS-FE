@@ -6,8 +6,8 @@ import {
   useMemo,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import Input from '../components/input';
-import { signUp, signUpProfile } from '../api/api';
+import Input from '../../components/input';
+import { signUp, signUpProfile } from '../../api/api';
 
 const normalizeInstagram = (raw: string) => {
   let s = raw.trim();
