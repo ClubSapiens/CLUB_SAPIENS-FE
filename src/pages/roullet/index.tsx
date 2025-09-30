@@ -2,145 +2,130 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeftIcon } from '@radix-ui/react-icons';
 import { useNavigate } from 'react-router-dom';
 
-type PrizeKey = 'capri' | 'snack' | 'baemin' | 'cgv';
+import {
+  getRoulettePrizes,
+  getRouletteStatus,
+  postRouletteSpin,
+  getRouletteSpins,
+  getRoulettePrizeStocks,
+} from '../../api/api';
 
-type Prize = {
-  key: PrizeKey;
-  label: string;
-  weight: number; // 기본 확률 가중치 (합 100)
-  limited?: boolean; // 재고 제한 여부
-  stock?: number; // 총 수량(초기값 참고용)
-};
+import type {
+  PrizeDto,
+  RouletteStatusDto,
+  SpinHistoryDto,
+  SpinResponse,
+} from '../../types/index';
 
-const LS_KEYS = {
-  capri: 'roulette_stock_capri', // 초기 20
-  baemin: 'roulette_stock_baemin', // 초기 3
-  cgv: 'roulette_stock_cgv', // 초기 1
-  spun: 'roulette_spun', // (선택) 1회 제한
-};
-
-// 확률: capri 10%, snack 85%, baemin 3%, cgv 2%
-const BASE_PRIZES: Prize[] = [
-  { key: 'capri', label: '카프리선', weight: 20, limited: true, stock: 20 },
-  { key: 'snack', label: '간식(초콜릿)', weight: 75 },
-  {
-    key: 'baemin',
-    label: '배달의민족 1만원권',
-    weight: 3,
-    limited: true,
-    stock: 1,
-  },
-  { key: 'cgv', label: 'CGV 관람권', weight: 2, limited: true, stock: 1 },
-];
+// ⚠️ 유저 ID는 로그인/전역에서 가져온다고 가정 (예: recoil/context/route param)
+const USER_ID = 42;
 
 export default function RoulettePage() {
   const navigate = useNavigate();
 
-  // 재고 초기화(최초 진입 시 1회)
+  // 서버 데이터 상태
+  const [prizes, setPrizes] = useState<PrizeDto[]>([]);
+  const [status, setStatus] = useState<RouletteStatusDto | null>(null);
+  const [stocks, setStocks] = useState<Record<number, number>>({}); // prizeId -> stock
+  const [spins, setSpins] = useState<SpinHistoryDto[]>([]);
+
+  // UI 상태
+  const [spinning, setSpinning] = useState(false);
+  const [result, setResult] = useState<SpinResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const attemptsLeft = status?.attemptsLeft ?? 0;
+
+  // 초기 로드: 경품/상태/내역/재고
   useEffect(() => {
-    if (localStorage.getItem(LS_KEYS.capri) == null) {
-      localStorage.setItem(LS_KEYS.capri, String(20));
-    }
-    if (localStorage.getItem(LS_KEYS.baemin) == null) {
-      localStorage.setItem(LS_KEYS.baemin, String(3));
-    }
-    if (localStorage.getItem(LS_KEYS.cgv) == null) {
-      localStorage.setItem(LS_KEYS.cgv, String(1));
-    }
+    (async () => {
+      try {
+        const [p, s, h, st] = await Promise.all([
+          getRoulettePrizes(),
+          getRouletteStatus(USER_ID),
+          getRouletteSpins(USER_ID),
+          getRoulettePrizeStocks(),
+        ]);
+
+        setPrizes(p);
+        setStatus(s);
+        setSpins(h);
+        setStocks(Object.fromEntries(st.map((x) => [x.id, x.stock])));
+      } catch (e: any) {
+        console.error(e);
+        setError(
+          e?.response?.data?.message ?? '초기 데이터 로드에 실패했어요.'
+        );
+      }
+    })();
   }, []);
 
-  // 현재 재고
-  const capriLeft = Number(localStorage.getItem(LS_KEYS.capri) ?? '0');
-  const baeminLeft = Number(localStorage.getItem(LS_KEYS.baemin) ?? '0');
-  const cgvLeft = Number(localStorage.getItem(LS_KEYS.cgv) ?? '0');
-
-  // 재고 반영(재고 0이면 해당 가중치 0)
-  const prizes = useMemo(() => {
-    return BASE_PRIZES.map((p) => {
-      if (p.key === 'capri' && p.limited)
-        return { ...p, weight: capriLeft > 0 ? p.weight : 0 };
-      if (p.key === 'baemin' && p.limited)
-        return { ...p, weight: baeminLeft > 0 ? p.weight : 0 };
-      if (p.key === 'cgv' && p.limited)
-        return { ...p, weight: cgvLeft > 0 ? p.weight : 0 };
-      return p;
-    });
-  }, [capriLeft, baeminLeft, cgvLeft]);
-
-  const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState<Prize | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  // 가중치 랜덤 선택
-  const draw = (): Prize => {
-    const available = prizes.filter((p) => p.weight > 0);
-    const pool = available.length ? available : BASE_PRIZES; // 모든 게 0인 극단 케이스 방어
-    const total = pool.reduce((s, p) => s + p.weight, 0);
-    let r = Math.random() * total;
-    for (const p of pool) {
-      if (r < p.weight) return p;
-      r -= p.weight;
-    }
-    return pool[pool.length - 1];
-  };
+  // 보기 좋게 라벨/재고를 매핑
+  const prettyStocks = useMemo(() => {
+    return prizes
+      .filter((p) => !p.isLoser) // 꽝 제외
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        stock: stocks[p.id] ?? p.stock ?? 0,
+      }));
+  }, [prizes, stocks]);
 
   const handleSpin = async () => {
     setError(null);
     setResult(null);
-    setSpinning(true);
-
-    // (선택) 1인 1회 제한
-    // if (localStorage.getItem(LS_KEYS.spun) === '1') {
-    //   setError('이미 참여하셨습니다.');
-    //   setSpinning(false);
-    //   return;
-    // }
-
-    // 간단한 연출
-    await new Promise((res) => setTimeout(res, 900));
-
-    let picked = draw();
-
-    // 당첨 후 재고 차감(재고 경합 상황 방어: 소진 시 초콜릿으로 대체)
-    if (picked.key === 'capri') {
-      if (capriLeft > 0) {
-        localStorage.setItem(LS_KEYS.capri, String(capriLeft - 1));
-      } else {
-        picked = BASE_PRIZES.find((p) => p.key === 'snack')!;
-      }
-    } else if (picked.key === 'baemin') {
-      if (baeminLeft > 0) {
-        localStorage.setItem(LS_KEYS.baemin, String(baeminLeft - 1));
-      } else {
-        picked = BASE_PRIZES.find((p) => p.key === 'snack')!;
-      }
-    } else if (picked.key === 'cgv') {
-      if (cgvLeft > 0) {
-        localStorage.setItem(LS_KEYS.cgv, String(cgvLeft - 1));
-      } else {
-        picked = BASE_PRIZES.find((p) => p.key === 'snack')!;
-      }
+    if (!status || attemptsLeft <= 0) {
+      setError('더 이상 시도할 수 없어요.');
+      return;
     }
 
-    // localStorage.setItem(LS_KEYS.spun, '1');
+    // (전략 1) 프론트 선택형이면: 프론트에서 후보 중 하나 id를 전달
+    // 여기서는 예시로 가장 앞 경품을 선택; 실제로는 룰렛 UI에서 선택한 id를 넣으세요.
+    const chosenPrizeId =
+      prizes.find(
+        (p) => p.isActive && !p.isLoser && (stocks[p.id] ?? p.stock ?? 0) > 0
+      )?.id ?? prizes.find((p) => p.isActive)?.id;
 
-    setResult(picked);
-    setSpinning(false);
+    if (!chosenPrizeId) {
+      setError('현재 추첨 가능한 경품이 없어요.');
+      return;
+    }
+
+    setSpinning(true);
+    try {
+      // 1) 스핀 실행
+      const res = await postRouletteSpin({
+        userId: USER_ID,
+        prizeId: chosenPrizeId,
+      });
+      setResult(res);
+
+      // 2) 상태/내역/재고 갱신 (최신화)
+      const [s, h, st] = await Promise.all([
+        getRouletteStatus(USER_ID),
+        getRouletteSpins(USER_ID),
+        getRoulettePrizeStocks(),
+      ]);
+      setStatus(s);
+      setSpins(h);
+      setStocks(Object.fromEntries(st.map((x) => [x.id, x.stock])));
+    } catch (e: any) {
+      console.error(e);
+      const msg =
+        e?.response?.data?.message ??
+        e?.response?.data?.error ??
+        '스핀에 실패했어요. 잠시 후 다시 시도해 주세요.';
+      setError(msg);
+    } finally {
+      setSpinning(false);
+    }
   };
 
-  // 결과 메시지
   const msg = useMemo(() => {
     if (!result) return '';
-    switch (result.key) {
-      case 'capri':
-        return '축하합니다! 카프리선 당첨 🎉';
-      case 'snack':
-        return '축하합니다! 간식(초콜릿) 당첨 🎉';
-      case 'baemin':
-        return '축하합니다! 배달의민족 1만원권 당첨 🎉';
-      case 'cgv':
-        return '축하합니다! CGV 관람권 당첨 🎉';
+    if (result.prizeId == null) {
+      return '아쉽지만 꽝입니다… 다음 기회에! 🥲';
     }
+    return `축하합니다! ${result.prizeName ?? '당첨'} 🎉`;
   }, [result]);
 
   return (
@@ -167,31 +152,26 @@ export default function RoulettePage() {
             <div className="w-6" />
           </div>
 
+          {/* 남은 시도 */}
           <p className="mt-2 text-xs sm:text-sm text-slate-600">
-            카프리선(20%, 선착순 20개) · 간식(75%) · 배민 1만원권(3장, 3%) · CGV
-            관람권(1장, 2%)
+            {status
+              ? `남은 기회: ${status.attemptsLeft}회`
+              : '남은 기회를 불러오는 중…'}
           </p>
 
-          {/* 재고 표시 */}
+          {/* 글로벌 재고 표시 (서버 값) */}
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm text-slate-700">
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <div className="font-medium">카프리선 잔여</div>
-              <div className="mt-0.5 text-xl sm:text-2xl font-semibold tabular-nums">
-                {capriLeft}
+            {prettyStocks.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-xl border border-slate-200 bg-white p-3"
+              >
+                <div className="font-medium">{p.name} 잔여</div>
+                <div className="mt-0.5 text-xl sm:text-2xl font-semibold tabular-nums">
+                  {p.stock}
+                </div>
               </div>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <div className="font-medium">배민 1만원권 잔여</div>
-              <div className="mt-0.5 text-xl sm:text-2xl font-semibold tabular-nums">
-                {baeminLeft}
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <div className="font-medium">CGV 관람권 잔여</div>
-              <div className="mt-0.5 text-xl sm:text-2xl font-semibold tabular-nums">
-                {cgvLeft}
-              </div>
-            </div>
+            ))}
           </div>
 
           {/* 결과 원 */}
@@ -208,7 +188,7 @@ export default function RoulettePage() {
                   결과
                 </div>
                 <div className="mt-1 text-base sm:text-lg font-semibold text-slate-900">
-                  {result ? result.label : '—'}
+                  {result ? result.prizeName ?? '꽝' : '—'}
                 </div>
               </div>
             </div>
@@ -218,11 +198,15 @@ export default function RoulettePage() {
           <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
             <button
               onClick={handleSpin}
-              disabled={spinning}
+              disabled={spinning || !status || attemptsLeft <= 0}
               className="h-12 w-full sm:w-auto sm:px-6 rounded-2xl font-bold text-white bg-slate-900 disabled:opacity-60
                          shadow-[0_8px_20px_rgba(15,23,42,0.18)] active:scale-[0.99] transition"
             >
-              {spinning ? '돌리는 중…' : '룰렛 돌리기'}
+              {spinning
+                ? '돌리는 중…'
+                : attemptsLeft > 0
+                ? '룰렛 돌리기'
+                : '기회 소진'}
             </button>
             <button
               onClick={() => navigate('/')}
@@ -243,9 +227,28 @@ export default function RoulettePage() {
             </p>
           )}
 
+          {/* 내 스핀 내역 */}
+          <div className="mt-6">
+            <h2 className="text-sm font-semibold text-slate-800">
+              내 스핀 내역
+            </h2>
+            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+              {spins.length === 0 && (
+                <li className="text-slate-500">아직 내역이 없어요.</li>
+              )}
+              {spins.map((s, i) => (
+                <li key={i} className="flex items-center justify-between">
+                  <span>{s.won ? '당첨' : '꽝'}</span>
+                  <span className="text-slate-500">
+                    {new Date(s.createdAt).toLocaleString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
           <p className="mt-6 text-center text-[11px] sm:text-xs text-slate-500">
-            ※ 현재 재고/추첨은 클라이언트에서 임시 처리 중입니다. 운영
-            환경에서는 서버에서 트랜잭션으로 처리하세요.
+            ※ 추첨/재고/로그는 <b>서버</b>에서 관리됩니다.
           </p>
         </div>
       </main>

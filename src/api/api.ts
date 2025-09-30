@@ -1,6 +1,18 @@
 // src/api/api.ts
 import axios from 'axios';
-import type { User, Profile, Match, Stats, SummaryDto } from '../types';
+import type {
+  User,
+  Profile,
+  Match,
+  Stats,
+  SummaryDto,
+  PrizeDto,
+  RouletteStatusDto,
+  SpinRequest,
+  SpinResponse,
+  SpinHistoryDto,
+  PrizeStockDto,
+} from '../types';
 
 export const http = axios.create({
   baseURL: '',
@@ -119,5 +131,42 @@ export async function getSummaryMetrics() {
   // 백엔드 라우트 변경: /api/metrics/summary → /api/dashboard/summary (고친곳)
   const { data } = await http.get<SummaryDto>('/api/metrics/summary'); // (고친곳)
   // console.log(data); // 필요 없으면 제거 가능
+  return data;
+}
+
+// 1) 후보 경품 목록 (UI 렌더링용)
+export async function getRoulettePrizes() {
+  const { data } = await http.get<PrizeDto[]>('/api/roulette/prizes');
+  return data;
+}
+
+// 2) 유저 남은 시도 횟수
+export async function getRouletteStatus(userId: number) {
+  const { data } = await http.get<RouletteStatusDto>(
+    `/api/roulette/status/${userId}`
+  );
+  return data;
+}
+
+// 3) 스핀 실행 (프론트 선택형)
+export async function postRouletteSpin(params: SpinRequest) {
+  // 필요 시 헤더 확장 가능 (예: X-Forwarded-For)
+  const { data } = await http.post<SpinResponse>('/api/roulette/spin', params);
+  return data;
+}
+
+// 4) 유저 스핀 내역 (최신순)
+export async function getRouletteSpins(userId: number) {
+  const { data } = await http.get<SpinHistoryDto[]>(
+    `/api/roulette/spins/${userId}`
+  );
+  return data;
+}
+
+// 5) 글로벌 재고 현황
+export async function getRoulettePrizeStocks() {
+  const { data } = await http.get<PrizeStockDto[]>(
+    '/api/roulette/prizes/stocks'
+  );
   return data;
 }
