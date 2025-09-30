@@ -5,6 +5,7 @@ import { login as apiLogin } from '../api/api';
 export type AuthUser = { id: number; name: string; gender?: string };
 
 type AuthState = {
+  //이게 전역 상태의 타입들
   user: AuthUser | null;
   loading: boolean;
   login: (p: { id: number; name: string }) => Promise<void>;
@@ -14,6 +15,7 @@ type AuthState = {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
+      //전역상태설계 구축한 부분임.
       user: null,
       loading: false,
       login: async ({ id, name }) => {
