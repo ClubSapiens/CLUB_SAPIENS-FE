@@ -7,26 +7,36 @@ import {
 } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Input from '../components/input';
-import { login } from '../api/api';
 import PageShell from './shell/pageshell';
 import { toast } from 'sonner';
+import { useAuthStore } from '../stores/auth';
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const role = searchParams.get('role');
+
+  // ✅ zustand
+  const login = useAuthStore((s) => s.login);
+  const storeLoading = useAuthStore((s) => s.loading);
+
+  // 페이지 로컬 상태
+  const [form, setForm] = useState({ studentId: '', name: '' });
+  const [errors, setErrors] = useState({ studentId: '', name: '', global: '' });
+  const [submitting, setSubmitting] = useState(false);
+
+  // 로그인 필요 리다이렉트 안내 (ProtectedRoute에서 state로 전달받은 경우)
   useEffect(() => {
     const st = location.state as { toast?: string } | null;
     if (st?.toast === 'auth_required') {
       toast.info('로그인이 필요한 서비스입니다!', { duration: 1200 });
-      // state를 지워서 새로고침/뒤로가기 시 중복 토스트 방지
       navigate(location.pathname + location.search, {
         replace: true,
         state: null,
       });
     }
   }, [location, navigate]);
-  const [searchParams] = useSearchParams(); // role 읽기용
-  const role = searchParams.get('role');
 
   const subtitle = useMemo(() => {
     if (role === 'dashboard') return '상대 카드를 보려면 로그인하세요.';
@@ -34,10 +44,6 @@ export default function Login() {
       return '내가 선택한 지원자 목록을 보려면 로그인하세요.';
     return '학번과 이름으로 로그인하세요.';
   }, [role]);
-
-  const [form, setForm] = useState({ studentId: '', name: '' });
-  const [errors, setErrors] = useState({ studentId: '', name: '', global: '' });
-  const [loading, setLoading] = useState(false);
 
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -48,7 +54,6 @@ export default function Login() {
   const validate = () => {
     const next = { studentId: '', name: '', global: '' };
     let ok = true;
-
     if (!/^\d{8}$/.test(form.studentId.trim())) {
       next.studentId = form.studentId
         ? '학번은 8자리 숫자여야 합니다.'
@@ -64,33 +69,37 @@ export default function Login() {
   };
 
   const submit = async () => {
-    if (loading) return;
+    if (submitting || storeLoading) return;
     if (!validate()) return;
 
-    setLoading(true);
+    setSubmitting(true);
     try {
-      // ⬇️ 스프링 API는 단일 User 객체를 반환한다고 가정
       const user = await login({
         id: Number(form.studentId.trim()),
         name: form.name.trim(),
       });
 
-      const sid = btoa(form.studentId.trim());
-      const g = btoa(user?.gender ?? '');
+      toast.success(`${user.name}님, 로그인되었습니다!`, { duration: 1200 });
 
-      const url =
+      // next 쿼리/상태가 있으면 복귀, 없으면 role 기준
+      const next = new URLSearchParams(location.search).get('next');
+      const fallback =
         role === 'dashboard'
-          ? `/dashboard?studentId=${sid}&studentGender=${g}`
-          : `/myPage?studentId=${sid}`;
+          ? '/dashboard'
+          : role === 'myPage'
+          ? '/myPage'
+          : '/';
 
-      navigate(url);
+      navigate(next ?? fallback, { replace: true });
     } catch (e) {
+      console.log(e);
+      toast.error('로그인에 실패했습니다. 다시 시도하세요.');
       setErrors((p) => ({
         ...p,
         global: '로그인에 실패했습니다. 다시 시도하세요.',
       }));
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -144,7 +153,7 @@ export default function Login() {
                hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.08)]
                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-900"
             onClick={() => navigate('/')}
-            disabled={loading}
+            disabled={submitting || storeLoading}
           >
             뒤로가기
           </button>
@@ -156,9 +165,9 @@ export default function Login() {
                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-900
                disabled:opacity-60 disabled:cursor-not-allowed"
             onClick={submit}
-            disabled={loading}
+            disabled={submitting || storeLoading}
           >
-            {loading ? '처리 중...' : '다음으로'}
+            {submitting || storeLoading ? '처리 중...' : '다음으로'}
           </button>
         </div>
 

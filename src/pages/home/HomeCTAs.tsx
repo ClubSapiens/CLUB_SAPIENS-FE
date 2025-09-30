@@ -16,14 +16,14 @@ export default function HomeCTAs() {
       </button>
 
       <button
-        onClick={() => navigate(user ? '/dashboard' : '/login?role=dashboard')}
+        onClick={() => navigate(user ? '/dashboard' : '/dashboard')}
         className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl bg-white text-slate-900 shadow-[0_6px_16px_rgba(0,0,0,0.08)] border border-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.10)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-900"
       >
         다른 사람 카드 보러가기
       </button>
 
       <button
-        onClick={() => navigate(user ? '/myPage' : '/login?role=myPage')}
+        onClick={() => navigate(user ? '/myPage' : '/myPage')}
         className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl bg-white text-slate-900 shadow-[0_6px_16px_rgba(0,0,0,0.08)] border border-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.10)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
       >
         내가 뽑은 사람 확인하기
