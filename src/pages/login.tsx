@@ -17,7 +17,6 @@ export default function Login() {
   const [searchParams] = useSearchParams();
   const role = searchParams.get('role');
 
-  // ✅ zustand
   const login = useAuthStore((s) => s.login);
   const storeLoading = useAuthStore((s) => s.loading);
 
@@ -26,7 +25,7 @@ export default function Login() {
   const [errors, setErrors] = useState({ studentId: '', name: '', global: '' });
   const [submitting, setSubmitting] = useState(false);
 
-  // 로그인 필요 리다이렉트 안내 (ProtectedRoute에서 state로 전달받은 경우)
+  // 로그인 필요 리다이렉트 안내 (ProtectedRoute 방어기능 추가)
   useEffect(() => {
     const st = location.state as { toast?: string } | null;
     if (st?.toast === 'auth_required') {
