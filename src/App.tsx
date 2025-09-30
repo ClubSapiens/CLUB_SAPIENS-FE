@@ -89,7 +89,7 @@ function App() {
             </button>
 
             <button
-              onClick={() => navigate('/login?role=dashboard')}
+              onClick={() => navigate('/dashboard')}
               className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl bg-white text-slate-900
                          shadow-[0_6px_16px_rgba(0,0,0,0.08)] border border-slate-200 transition-all
                          hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.10)] active:translate-y-0
@@ -99,7 +99,7 @@ function App() {
             </button>
 
             <button
-              onClick={() => navigate('/login?role=myPage')}
+              onClick={() => navigate('myPage')}
               className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl bg-white text-slate-900
                          shadow-[0_6px_16px_rgba(0,0,0,0.08)] border border-slate-200 transition-all
                          hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.10)] active:translate-y-0

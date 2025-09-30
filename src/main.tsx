@@ -26,7 +26,7 @@ createRoot(document.getElementById('root')!).render(
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute role="dashboard">
+          <ProtectedRoute>
             <MatchingBoard />
           </ProtectedRoute>
         }
