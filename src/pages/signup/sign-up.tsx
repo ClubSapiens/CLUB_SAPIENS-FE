@@ -1,9 +1,9 @@
 import { useState, ChangeEvent, KeyboardEvent, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getIsSignedUser } from '../api/api';
-import Input from '../components/input';
-import RadioSelector from '../components/ratio-selector';
-import PageShell from './shell/pageshell';
+import { getIsSignedUser } from '../../api/api';
+import Input from '../../components/input';
+import RadioSelector from '../../components/ratio-selector';
+import PageShell from '../shell/pageshell';
 
 export default function SignUp() {
   const navigate = useNavigate();
