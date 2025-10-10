@@ -1,36 +1,25 @@
-// src/pages/matching-board.tsx
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useEffect, useMemo, useCallback, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ChevronLeftIcon, InstagramLogoIcon } from '@radix-ui/react-icons';
 import { toast } from 'sonner';
-
 import { getAllProfile, matchingUpdate } from '../api/api';
 import type { Profile as ProfileProps } from '../types';
+import { useAuthStore } from '../stores/auth';
 
 type Gender = 'male' | 'female';
 
-/** 안전한 atob: 잘못된 값이면 빈 문자열 반환 */
-const safeAtob = (v?: string | null): string => {
-  if (!v) return '';
-  try {
-    return atob(v);
-  } catch {
-    return '';
-  }
-};
-
-/** 인스타 유저네임만 추출 */
 const extractInsta = (raw?: string | null): string => {
   if (!raw) return '';
   const s = String(raw).trim();
   if (!s) return '';
   let u = s.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '');
   u = u.replace(/^@+/, '').replace(/^\/+/, '');
-  u = u.split(/[\/?#]/)[0];
+  u = u.split(/[/?#]/)[0];
   return u;
 };
 
-/** 간단 throttle */
 function throttle<F extends (...args: any[]) => void>(fn: F, wait = 600) {
   let last = 0;
   let timer: any;
@@ -53,35 +42,18 @@ function throttle<F extends (...args: any[]) => void>(fn: F, wait = 600) {
 
 export default function MatchingBoard() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const sp = useMemo(
-    () => new URLSearchParams(location.search),
-    [location.search]
-  );
-
-  /** 쿼리 파싱 */
-  const studentId = useMemo(() => {
-    const n = Number(safeAtob(sp.get('studentId')) || 0);
-    return Number.isFinite(n) && n > 0 ? n : undefined; // 없으면 undefined
-  }, [sp]);
-
-  const studentGender = useMemo<Gender | undefined>(() => {
-    const g = safeAtob(sp.get('studentGender')) as Gender | '';
-    return g === 'male' || g === 'female' ? g : undefined;
-  }, [sp]);
-
-  /** 보드에 표시할 대상 성별(보통 반대 성별) */
-  const targetGender = useMemo<Gender | undefined>(() => {
-    if (studentGender === 'male') return 'female';
-    if (studentGender === 'female') return 'male';
-    return undefined; // 전체
-  }, [studentGender]);
-
-  /** UI 상태 */
+  const { user } = useAuthStore(); // 
   const [loading, setLoading] = useState(false);
   const [profiles, setProfiles] = useState<ProfileProps[]>([]);
 
-  /** 인스타 버튼 */
+  const studentId = user?.id;
+  const studentGender = user?.gender as Gender | undefined;
+  const targetGender = useMemo<Gender | undefined>(() => {
+    if (studentGender === 'male') return 'female';
+    if (studentGender === 'female') return 'male';
+    return undefined;
+  }, [studentGender]);
+
   const igGradient =
     'bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af]';
   const openInstagram = useCallback((username?: string | null) => {
@@ -96,12 +68,11 @@ export default function MatchingBoard() {
     window.open(url, '_blank', 'noopener,noreferrer');
   }, []);
 
-  /** 목록 불러오기 (getAllProfile: { studentGender?, offset, limit }) */
   const fetchProfiles = useCallback(async () => {
     setLoading(true);
     try {
       const list = await getAllProfile({
-        studentGender: targetGender, // Gender | undefined OK
+        studentGender: targetGender,
         offset: 0,
         limit: 50,
       });
@@ -119,7 +90,6 @@ export default function MatchingBoard() {
     fetchProfiles();
   }, [fetchProfiles]);
 
-  /** 매칭 처리 (matchingUpdate: { userId, targetId }) */
   const onPick = useCallback(
     throttle(async (targetUserId: number) => {
       if (!studentId) {
@@ -128,7 +98,7 @@ export default function MatchingBoard() {
       }
       try {
         await matchingUpdate({
-          userId: studentId, // 시그니처에 맞춤
+          userId: studentId,
           targetId: targetUserId,
         });
         toast.success('선택 완료!', {
@@ -145,7 +115,6 @@ export default function MatchingBoard() {
 
   return (
     <div className="flex flex-col w-dvw min-h-dvh">
-      {/* 헤더 */}
       <header className="flex flex-row w-full items-center justify-between py-4 px-4 shadow-md bg-white sticky top-0">
         <button
           aria-label="뒤로 가기"
@@ -160,7 +129,6 @@ export default function MatchingBoard() {
         </div>
       </header>
 
-      {/* 서브헤더 */}
       <div className="px-4 py-3 text-sm text-slate-600">
         {targetGender
           ? `현재 ${
@@ -169,7 +137,6 @@ export default function MatchingBoard() {
           : '전체 리스트를 보고 있어요.'}
       </div>
 
-      {/* 목록 */}
       <div className="flex-1">
         {loading && (
           <div className="px-4 py-8 text-slate-500 text-sm">불러오는 중…</div>
@@ -203,7 +170,6 @@ export default function MatchingBoard() {
                   </div>
 
                   <div className="flex flex-col gap-2 shrink-0">
-                    {/* 인스타 */}
                     <button
                       type="button"
                       onClick={() => openInstagram(ig)}
@@ -221,7 +187,6 @@ export default function MatchingBoard() {
                       <span className="truncate">@{ig || 'unavailable'}</span>
                     </button>
 
-                    {/* 선택 버튼 */}
                     <button
                       type="button"
                       onClick={() => onPick(p.user_id ?? p.userId ?? p.id)}
@@ -236,15 +201,10 @@ export default function MatchingBoard() {
           })}
       </div>
 
-      {/* 하단 내역 바로가기 */}
       <footer className="sticky bottom-0 bg-white border-t border-slate-200">
         <div className="p-3">
           <button
-            onClick={() =>
-              studentId
-                ? navigate(`/myPage?studentId=${btoa(String(studentId))}`)
-                : toast.error('학생 정보가 없습니다.')
-            }
+            onClick={() => navigate('/myPage')}
             className="w-full rounded-xl bg-black text-white py-3 font-semibold hover:opacity-90"
             disabled={!studentId}
           >

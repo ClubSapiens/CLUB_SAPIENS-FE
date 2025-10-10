@@ -1,11 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.tsx';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-
+import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'; 
 import SignUp from './pages/signup/sign-up.tsx';
 import { SignUpProfile } from './pages/signup/sign-up-profile.tsx';
-import Login from './pages/login.tsx';
+import Login from './pages/login/login.tsx';
 import { Toaster } from 'sonner';
 import { SignUpSuccess } from './pages/signup/sign-up-success.tsx';
 import Onboarding from './pages/onboarding/index.tsx';
@@ -17,12 +16,12 @@ import ProtectedRoute from './auth/ProtectedRoute.tsx';
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
     <Routes>
-      <Route path="/" element={<App />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/home" element={<App />} /> 
       <Route path="/signup" element={<SignUp />} />
       <Route path="/signup/profile" element={<SignUpProfile />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup/success" element={<SignUpSuccess />} />
-
       <Route
         path="/dashboard"
         element={
@@ -31,7 +30,6 @@ createRoot(document.getElementById('root')!).render(
           </ProtectedRoute>
         }
       />
-
       <Route
         path="/myPage"
         element={
