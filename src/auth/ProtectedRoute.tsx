@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { PropsWithChildren } from 'react';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore } from '../stores/auth';
 
 /**
  * 로그인 필요 페이지를 보호하는 래퍼.

@@ -5,7 +5,7 @@ import { getMatchesWithProfile } from '../api/api';
 import type { Profile as ProfileProps } from '../types';
 import { ChevronLeftIcon, InstagramLogoIcon } from '@radix-ui/react-icons';
 import { toast } from 'sonner';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore } from '../stores/auth';
 
 export function MyPage() {
   const navigate = useNavigate();

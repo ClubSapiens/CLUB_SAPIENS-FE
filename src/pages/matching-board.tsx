@@ -6,7 +6,7 @@ import { ChevronLeftIcon, InstagramLogoIcon } from '@radix-ui/react-icons';
 import { toast } from 'sonner';
 import { getAllProfile, matchingUpdate } from '../api/api';
 import type { Profile as ProfileProps } from '../types';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore } from '../stores/auth';
 
 type Gender = 'male' | 'female';
 

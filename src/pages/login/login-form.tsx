@@ -1,8 +1,7 @@
 import { ChangeEvent, KeyboardEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Input from '../../components/input';
-import { login } from '../../api/api';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore } from '../../stores/auth';
 
 interface LoginFormProps {
   role: string | null;
@@ -10,10 +9,10 @@ interface LoginFormProps {
 
 export default function LoginForm({ role }: LoginFormProps) {
   const navigate = useNavigate();
-  const { setUser } = useAuthStore(); 
+  const { login, loading } = useAuthStore(); 
+
   const [form, setForm] = useState({ studentId: '', name: '' });
   const [errors, setErrors] = useState({ studentId: '', name: '', global: '' });
-  const [loading, setLoading] = useState(false);
 
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -45,29 +44,21 @@ export default function LoginForm({ role }: LoginFormProps) {
     if (loading) return;
     if (!validate()) return;
 
-    setLoading(true);
     try {
-      const user = await login({
+      await login({
         id: Number(form.studentId.trim()),
         name: form.name.trim(),
       });
 
-      setUser(user);
-
-      if (role === 'dashboard') {
-        navigate('/dashboard');
-      } else if (role === 'myPage') {
-        navigate('/myPage');
-      } else {
-        navigate('/home');
-      }
+      // 로그인 성공 시 role에 맞게 이동
+      if (role === 'dashboard') navigate('/dashboard');
+      else if (role === 'myPage') navigate('/myPage');
+      else navigate('/home');
     } catch {
       setErrors((p) => ({
         ...p,
         global: '로그인에 실패했습니다. 다시 시도하세요.',
       }));
-    } finally {
-      setLoading(false);
     }
   };
 
