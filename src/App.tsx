@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import CowSvg from './assets/cow-logo.svg?react';
 import { getSummaryMetrics } from './api/api';
 import { SummaryDto } from './types';
+
 function App() {
   const navigate = useNavigate();
-
-  // 통계 상태
   const [summary, setSummary] = useState<SummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -75,8 +74,9 @@ function App() {
             )}
           </div>
 
-          {/* CTA 버튼 섹션 */}
+          {/* 버튼 섹션 */}
           <section className="fade-up fade-up-delay-4 pt-8 md:pt-10 flex flex-col items-center gap-4 md:gap-5">
+
             <button
               onClick={() => navigate('/signup')}
               className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl bg-slate-900 text-white
@@ -89,7 +89,7 @@ function App() {
             </button>
 
             <button
-              onClick={() => navigate('/login?role=dashboard')}
+              onClick={() => navigate('/dashboard')}
               className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl bg-white text-slate-900
                          shadow-[0_6px_16px_rgba(0,0,0,0.08)] border border-slate-200 transition-all
                          hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.10)] active:translate-y-0
@@ -99,7 +99,7 @@ function App() {
             </button>
 
             <button
-              onClick={() => navigate('/login?role=myPage')}
+              onClick={() => navigate('/myPage')}
               className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl bg-white text-slate-900
                          shadow-[0_6px_16px_rgba(0,0,0,0.08)] border border-slate-200 transition-all
                          hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.10)] active:translate-y-0
@@ -124,13 +124,14 @@ function App() {
             >
               COW 지원하기
             </button>
+
             <button
               onClick={() => navigate('/roulette')}
               className="w-72 md:w-80 h-14 rounded-2xl font-bold text-lg md:text-xl
-             bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white
-             shadow-[0_10px_24px_rgba(139,92,246,0.35)] transition-all
-             hover:shadow-[0_14px_28px_rgba(139,92,246,0.45)] hover:-translate-y-0.5 active:translate-y-0
-             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-violet-600"
+                         bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white
+                         shadow-[0_10px_24px_rgba(139,92,246,0.35)] transition-all
+                         hover:shadow-[0_14px_28px_rgba(139,92,246,0.45)] hover:-translate-y-0.5 active:translate-y-0
+                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-violet-600"
             >
               룰렛 돌리기!
             </button>
@@ -173,7 +174,7 @@ function App() {
   );
 }
 
-/** 작고 예쁜 통계 뱃지 컴포넌트 */
+/** 작고 예쁜 통계 뱃지 */
 function Badge({
   label,
   value,

@@ -1,3 +1,4 @@
+
 import {
   useState,
   ChangeEvent,
@@ -162,7 +163,6 @@ export function SignUpProfile() {
         ...p,
         global: '처리 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.',
       }));
-      // eslint-disable-next-line no-console
       console.error(e);
     } finally {
       setLoading(false);
