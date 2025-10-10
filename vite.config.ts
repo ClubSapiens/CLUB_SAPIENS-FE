@@ -17,7 +17,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://3.34.126.129:8080',
+        target: 'http://3.34.126.129:8080', //EC2에 배포된 Spring 서버
         changeOrigin: true,
         secure: false,
       },

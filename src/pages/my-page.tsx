@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMatchesWithProfile } from '../api/api';
@@ -10,7 +9,7 @@ import { useAuthStore } from '../store/authStore';
 
 export function MyPage() {
   const navigate = useNavigate();
-  const { user } = useAuthStore(); 
+  const { user } = useAuthStore();
   const studentId = user?.id;
 
   const [data, setData] = useState<ProfileProps[]>([]);
@@ -54,7 +53,7 @@ export function MyPage() {
       try {
         const tempData = await getMatchesWithProfile(studentId);
         setData(tempData ?? []);
-      } catch  {
+      } catch {
         toast.error('매칭 정보를 불러오지 못했습니다.');
       }
     }
